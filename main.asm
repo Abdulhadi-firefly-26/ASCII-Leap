@@ -1,4 +1,3 @@
-bits 16
 org 100h
 jmp start
 playerX dw 20
@@ -12,7 +11,7 @@ facing dw 0;         0 = looking right, 1 = looking left
 timeLeft dw 300
 frameCount dw 0
 
-color db 0
+color dw 0
 rectW dw 0
 tx dw 0
 ty dw 0
@@ -332,7 +331,7 @@ drawText:;           si = string ending with 0, ax=x, bx=y
     text_loop:
     lodsb
     cmp al,0
-    je text_done
+    je text_done 
     call drawChar
     add word [tx],8
     jmp text_loop
