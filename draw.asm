@@ -34,8 +34,8 @@ drawBackground:
     ret
 
 drawHUD:
-    mov byte [color],6;         white text
-    mov si,strMario
+    mov byte [color],12;        neon green text
+    mov si,strTitle
     mov ax,16
     mov bx,8
     call drawText
@@ -43,8 +43,14 @@ drawHUD:
     mov ax,16
     mov bx,16
     call drawText
-    mov si,strCoins
+    mov si,strX
     mov ax,112
+    mov bx,16
+    call drawText
+    mov ax,[coinCount]
+    call numToStr
+    mov si,numStr+1;            skip the hundreds digit, only 2 digits shown
+    mov ax,120
     mov bx,16
     call drawText
     mov si,strWorld
@@ -118,4 +124,32 @@ drawSprite:
     pop cx
     pop bx
     pop ax
+    ret
+
+drawSolidStates:;    paints over blocks that were hit
+    mov si,solidTable
+    state_loop:
+    cmp word [si],0FFFFh
+    je state_done
+    mov ax,[si+8]
+    cmp ax,3
+    je state_used
+    cmp ax,4
+    je state_gone
+    jmp state_next
+    state_used:
+    mov word [color],4;         used block = plain brown
+    jmp state_draw
+    state_gone:
+    mov word [color],0;         broken brick = sky color
+    state_draw:
+    mov ax,[si]
+    mov bx,[si+2]
+    mov cx,[si+4]
+    mov dx,[si+6]
+    call fillRect
+    state_next:
+    add si,10
+    jmp state_loop
+    state_done:
     ret

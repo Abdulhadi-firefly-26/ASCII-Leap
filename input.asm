@@ -1,12 +1,17 @@
 readKey:
     mov ah, 01h;       check if key entered to continue it running
     int 16h
-    jz done
+    jz done2
     mov ah,00
     int 16h
     cmp ah, 01h
     jne notEsc
     jmp near end
+
+jmp notEsc
+
+done2:  ;i am doing this because it was giving short jump out of range error
+    ret
 
 notEsc:
     cmp ah,48h
@@ -17,31 +22,39 @@ notEsc:
     je moveRight
     jmp done
 
-    moveUp:;if upKey pressed and on ground
-        cmp word [is_Jumping],1
-        je done
-        mov bx,[groundY]
-        sub bx,16;----------------------------adjust accordingly
-        cmp [playerY],bx
+    moveUp:;if upKey pressed and standing on something
+        cmp word [onGround],1
         jne done
         mov ax,[jmpStrength]
         mov [yVelocity],ax
-        mov word [is_Jumping],1
+        mov word [onGround],0
         jmp done
 
     moveLeft:
         mov word [facing],1
+        mov bx,[playerX];            remember old position
         sub word [playerX], 4
         cmp word [playerX], 0
-        jge done
+        jge left_check
         mov word [playerX], 0
+        left_check:
+        call hitsSolid
+        cmp ax,1
+        jne done
+        mov [playerX],bx;            touching something so go back
         jmp done
 
     moveRight:
         mov word [facing],0
+        mov bx,[playerX];            remember old position
         add word [playerX], 4
         cmp word [playerX], 308;     320 - sprite width
-        jle done
+        jle right_check
         mov word [playerX], 308
+        right_check:
+        call hitsSolid
+        cmp ax,1
+        jne done
+        mov [playerX],bx;            touching something so go back
     done:
         ret

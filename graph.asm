@@ -10,7 +10,7 @@ setPalette:
     out dx,al
     inc dx
     mov si,palette
-    mov cx,33;           11 colors * 3
+    mov cx,39;           13 colors * 3
     pal_loop:
     lodsb
     out dx,al
