@@ -19,6 +19,7 @@ start:
     call showTitle
     call installKeyboard        ; switch to real-time multi-key input after title
 
+; Call subroutines to run game
 main:
     cmp byte [keyState + 01h], 1 ; Esc key exits cleanly
     je end
