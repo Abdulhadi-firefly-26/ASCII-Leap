@@ -1,10 +1,23 @@
+;********************************************
+; Physics Module - Player Movement, Collision, Camera, and Game Logic
+;********************************************
+
+;********************************************
+; Main physics update - calls all sub-systems
+;********************************************
 updatePhysics:
     call updateHorizontal
     call updateVertical
+    call checkCoins
+    call updatePopCoin
     call updateCamera
     ret
 
+
 ; ---------- horizontal movement & flush wall collision ----------
+;********************************************
+; Handles horizontal input, acceleration, friction, and solid collision
+;********************************************
 updateHorizontal:
     ; check Left Arrow (4Bh) or A (1Eh) -> bl
     xor bl, bl
@@ -159,6 +172,9 @@ uh_done:
     ret
 
 ; ---------- vertical movement, jump feel & collision ----------
+;********************************************
+; Handles vertical movement, jumping, gravity, and ground/block collision
+;********************************************
 updateVertical:
     ; 1. Read Jump: Up Arrow (48h), W (11h), or Space (39h)
     xor al, al
@@ -321,7 +337,11 @@ uv_ground_probe:
 uv_done:
     ret
 
-updateTimer:;        runs about 70 frames per second so 70 frames = 1 second
+;********************************************
+; Updates frame counter and decrements time limit
+; Runs at ~70 FPS, so 70 frames = 1 second
+;********************************************
+updateTimer:
     inc word [frameCount]
     cmp word [frameCount], 70
     jl timerDone
@@ -333,7 +353,9 @@ timerDone:
     ret
 
 
-
+;********************************************
+; Camera follows player with deadzone scrolling
+;********************************************
 updateCamera:
     mov ax, [playerX]
     sub ax, [cameraX]           ; ax = player's screen X
@@ -368,4 +390,15 @@ uc_check_max:
 
 uc_store:
     mov [cameraX], ax
+    ret
+
+;********************************************
+; Updates pop-up coin animation from ? blocks
+;********************************************
+updatePopCoin:
+    cmp word [popCoinTimer], 0
+    je upc_done
+    dec word [popCoinTimer]
+    dec word [popCoinY]         ; float coin upward 1px per frame
+upc_done:
     ret

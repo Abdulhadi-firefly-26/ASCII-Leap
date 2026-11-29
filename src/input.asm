@@ -1,3 +1,10 @@
+;********************************************
+; Input Module - Keyboard Interrupt Handling
+;********************************************
+
+;********************************************
+; Installs custom keyboard ISR (INT 09h) for real-time multi-key input
+;********************************************
 installKeyboard:
     push ax
     push bx
@@ -19,6 +26,9 @@ installKeyboard:
     pop ax
     ret
 
+;********************************************
+; Restores original BIOS keyboard handler before exiting
+;********************************************
 restoreKeyboard:
     push ax
     push dx
@@ -34,6 +44,9 @@ restoreKeyboard:
     pop ax
     ret
 
+;********************************************
+; Custom keyboard ISR - reads scancodes and updates keyState array
+;********************************************
 keyboardISR:
     push ax
     push bx

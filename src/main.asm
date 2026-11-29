@@ -1,3 +1,4 @@
+
 bits 16
 org 100h
 jmp start
@@ -5,16 +6,16 @@ jmp start
 %include "data.asm"
 
 start:
-    mov ax,cs
-    mov ds,ax
+    mov ax, cs
+    mov ds, ax
     cld
     call initializeGraphics
     call initFont
     call setPalette
-    mov ax,cs
-    add ax,1000h
-    mov [bufSeg],ax
-    mov es,ax                   ; es = back buffer from now on
+    mov ax, cs
+    add ax, 1000h
+    mov [bufSeg], ax
+    mov es, ax                   ; es = back buffer from now on
     call showTitle
     call installKeyboard        ; switch to real-time multi-key input after title
 
@@ -26,6 +27,7 @@ main:
     call clearBuffer
     call drawBackground
     call drawSolidStates
+    call drawCoins
     call drawHUD
     call drawSprite
     call waitVsync
@@ -34,9 +36,9 @@ main:
 
 end:
     call restoreKeyboard        ; always restore BIOS INT 09h before exiting!
-    mov ax,0003h
+    mov ax, 0003h
     int 10h
-    mov ax,4C00h
+    mov ax, 4C00h
     int 21h
 
 %include "graph.asm"
