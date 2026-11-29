@@ -23,6 +23,12 @@ gravityFall dw 4     ; slightly heavier falling arc
 maxFallSpeed dw 96   ; 6 px/frame terminal velocity (prevents 8px lip tunneling)
 
 groundY dw 184
+
+cameraX dw 0         ; left edge of the screen in world coordinates
+levelWidth dw 960    ; total level width (3 screens wide, max safe ~2000px)
+
+
+
 onGround dw 0        ; 1 when standing on ground, block, or pipe
 coyoteTimer dw 0     ; grace frames after walking off a ledge
 jumpBuffer dw 0      ; remembers early jump presses before landing
@@ -92,39 +98,98 @@ marioSprite:;        12 wide 16 tall, 0 = nothing drawn
     db 0,0,4,4,4,0,0,0,0,4,4,4
     db 0,4,4,4,4,0,0,0,0,4,4,4
 
+
+
+    
 ; ---------- scenery ----------
 sceneTable:;         x, y, width, height, color
+    ; --- Screen 1 (0..319) ---
     dw 40,40,40,8,6;      cloud 1
     dw 48,32,24,8,6
     dw 200,60,48,8,6;     cloud 2
     dw 208,52,32,8,6
-    dw 30,176,60,8,11;    hill - bottom step (widest)
-    dw 40,168,40,8,11;    hill - middle step
-    dw 50,160,20,8,11;    hill - top step (narrowest)
-    dw 254,152,28,32,7;   pipe (just a picture for now)
+    dw 30,176,60,8,11;    hill 1
+    dw 40,168,40,8,11
+    dw 50,160,20,8,11
+    dw 254,152,28,32,7;   pipe 1
     dw 250,144,36,8,7
     dw 272,152,6,32,10
     dw 278,144,8,8,10
-    dw 120,120,16,16,4;   question block
+    dw 120,120,16,16,4;   question block 1
     dw 121,121,14,14,5
     dw 125,124,6,2,4
     dw 129,126,2,3,4
     dw 127,129,2,2,4
     dw 127,133,2,2,4
-    dw 136,120,16,16,8;   brick block
+    dw 136,120,16,16,8;   brick block 1
     dw 136,127,16,1,9
     dw 143,120,1,7,9
     dw 139,128,1,8,9
-    dw 0,184,320,16,8;    ground
-    dw 0,191,320,1,9
+
+    ; --- Screen 2 (320..639) ---
+    dw 380,44,40,8,6;     cloud 3
+    dw 388,36,24,8,6
+    dw 560,56,48,8,6;     cloud 4
+    dw 568,48,32,8,6
+    dw 410,176,60,8,11;   hill 2
+    dw 420,168,40,8,11
+    dw 430,160,20,8,11
+    dw 360,120,16,16,8;   brick block 2
+    dw 360,127,16,1,9
+    dw 367,120,1,7,9
+    dw 363,128,1,8,9
+    dw 376,120,16,16,4;   question block 2
+    dw 377,121,14,14,5
+    dw 381,124,6,2,4
+    dw 385,126,2,3,4
+    dw 383,129,2,2,4
+    dw 383,133,2,2,4
+    dw 392,120,16,16,8;   brick block 3
+    dw 392,127,16,1,9
+    dw 399,120,1,7,9
+    dw 395,128,1,8,9
+    dw 524,144,28,40,7;   tall pipe 2
+    dw 520,136,36,8,7
+    dw 542,144,6,40,10
+    dw 548,136,8,8,10
+
+    ; --- Screen 3 (640..959) ---
+    dw 760,40,44,8,6;     cloud 5
+    dw 770,32,24,8,6
+    dw 700,176,60,8,11;   hill 3
+    dw 710,168,40,8,11
+    dw 720,160,20,8,11
+    dw 640,112,16,16,4;   high question block 3
+    dw 641,113,14,14,5
+    dw 645,116,6,2,4
+    dw 649,118,2,3,4
+    dw 647,121,2,2,4
+    dw 647,125,2,2,4
+    dw 874,152,28,32,7;   pipe 3
+    dw 870,144,36,8,7
+    dw 892,152,6,32,10
+    dw 898,144,8,8,10
+
+    ; --- Full-level ground (width = 960) ---
+    dw 0,184,960,16,8
+    dw 0,191,960,1,9
     dw 0FFFFh;            end of table
 
 ; ---------- things mario can touch ----------
 solidTable:;         x, y, width, height, type
-;                    type: 0 = pipe (solid)   1 = brick (breaks)   2 = question block (gives a coin)
-;                          3 = used block (solid)   4 = broken brick (gone)
-    dw 254,152,28,32,0;   pipe - main body
-    dw 250,144,36,8,0;    pipe - lip on top
-    dw 120,120,16,16,2;   question block
-    dw 136,120,16,16,1;   brick block
+    ; Screen 1
+    dw 254,152,28,32,0;   pipe 1 body
+    dw 250,144,36,8,0;    pipe 1 lip
+    dw 120,120,16,16,2;   question block 1
+    dw 136,120,16,16,1;   brick block 1
+    ; Screen 2
+    dw 360,120,16,16,1;   brick block 2
+    dw 376,120,16,16,2;   question block 2
+    dw 392,120,16,16,1;   brick block 3
+    dw 524,144,28,40,0;   pipe 2 body
+    dw 520,136,36,8,0;    pipe 2 lip
+    ; Screen 3
+    dw 640,112,16,16,2;   question block 3
+    dw 874,152,28,32,0;   pipe 3 body
+    dw 870,144,36,8,0;    pipe 3 lip
     dw 0FFFFh;            end of table

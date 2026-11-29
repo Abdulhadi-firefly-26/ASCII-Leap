@@ -1,6 +1,7 @@
 updatePhysics:
     call updateHorizontal
     call updateVertical
+    call updateCamera
     ret
 
 ; ---------- horizontal movement & flush wall collision ----------
@@ -113,10 +114,14 @@ uh_do_move:
     ret
 
 uh_check_right_edge:
-    cmp word [playerX], 308
+    mov ax, [levelWidth]
+    sub ax, 12                  ; max world X = levelWidth - sprite width
+    cmp [playerX], ax
     jle uh_check_solids
-    mov word [playerX], 308
-    mov word [playerXSub], 4928 ; 308 * 16
+    mov [playerX], ax
+    mov cl, 4
+    shl ax, cl
+    mov [playerXSub], ax
     mov word [xVelocity], 0
     ret
 
@@ -325,4 +330,42 @@ updateTimer:;        runs about 70 frames per second so 70 frames = 1 second
     je timerDone
     dec word [timeLeft]
 timerDone:
+    ret
+
+
+
+updateCamera:
+    mov ax, [playerX]
+    sub ax, [cameraX]           ; ax = player's screen X
+
+    cmp ax, 150                 ; past right deadzone -> scroll right
+    jg uc_scroll_right
+    cmp ax, 100                 ; past left deadzone -> scroll left
+    jl uc_scroll_left
+    ret
+
+uc_scroll_right:
+    mov ax, [playerX]
+    sub ax, 150
+    jmp uc_clamp
+
+uc_scroll_left:
+    mov ax, [playerX]
+    sub ax, 100
+
+uc_clamp:
+    cmp ax, 0
+    jge uc_check_max
+    xor ax, ax                  ; stop at left edge of level
+    jmp uc_store
+
+uc_check_max:
+    mov bx, [levelWidth]
+    sub bx, 320                 ; stop at right edge of level
+    cmp ax, bx
+    jle uc_store
+    mov ax, bx
+
+uc_store:
+    mov [cameraX], ax
     ret
