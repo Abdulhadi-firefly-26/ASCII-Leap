@@ -1,15 +1,42 @@
 ; ---------- player and game variables ----------
 playerX dw 20
 playerY dw 0
-gravity dw 1
-yVelocity dw 0
-groundY dw 184;      the ground position--------adjust according to height increase means down. decreasing it means up
-jmpStrength dw -12
-onGround dw 0;       1 when standing on the ground, a block or a pipe
+playerXSub dw 320    ; fixed-point X (16 subpixels = 1 pixel -> 20 * 16)
+playerYSub dw 0      ; fixed-point Y (16 subpixels = 1 pixel)
+
+xVelocity dw 0       ; subpixels/frame
+yVelocity dw 0       ; subpixels/frame
+
+; horizontal tuning (16 subpixels = 1 pixel, at 70 FPS)
+maxSpeedX dw 44      ; ~2.75 px/frame top speed
+accelGround dw 5     ; snappy ground acceleration
+accelAir dw 3        ; responsive air control
+turnBonus dw 4       ; extra braking when reversing direction
+frictionGround dw 5  ; clean stop on ground
+frictionAir dw 1     ; light air drag
+
+; vertical tuning (full jump ~71px, clears 64px block height easily)
+jmpStrength dw -84   ; ~5.25 px/frame initial jump launch
+gravityUp dw 3       ; gravity while rising with jump held
+gravityCut dw 8      ; stronger gravity when jump released early (short hop)
+gravityFall dw 4     ; slightly heavier falling arc
+maxFallSpeed dw 96   ; 6 px/frame terminal velocity (prevents 8px lip tunneling)
+
+groundY dw 184
+onGround dw 0        ; 1 when standing on ground, block, or pipe
+coyoteTimer dw 0     ; grace frames after walking off a ledge
+jumpBuffer dw 0      ; remembers early jump presses before landing
+jumpPrev db 0        ; tracks previous frame jump state (prevents auto-pogo)
+
 coinCount dw 0
-facing dw 0;         0 = looking right, 1 = looking left
+facing dw 0          ; 0 = looking right, 1 = looking left
 timeLeft dw 300
 frameCount dw 0
+
+; ---------- keyboard interrupt state ----------
+oldInt09Off dw 0
+oldInt09Seg dw 0
+keyState times 128 db 0
 
 ; ---------- helper variables for drawing ----------
 color dw 0
@@ -32,7 +59,7 @@ numStr db '000',0
 
 ; ---------- colors ----------
 palette:;            red,green,blue (0 to 63)
-    db 5,20,14;      0 sky (deep forest green)
+    db 3,5,18     ;0 sky (deep forest green)
     db 50,9,0;       1 red
     db 5,20,58;      2 blue
     db 63,46,28;     3 skin

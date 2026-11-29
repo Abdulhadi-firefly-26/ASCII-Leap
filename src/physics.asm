@@ -1,56 +1,328 @@
-applyGravity:
-    mov word [onGround],0;      will be set to 1 again if we land on something
-    mov bx,[gravity]
-    add [yVelocity],bx
-    mov bx,[yVelocity]
-    add [playerY],bx
+updatePhysics:
+    call updateHorizontal
+    call updateVertical
+    ret
 
-    mov si,solidTable
-    solid_loop:
-    cmp word [si],0FFFFh
-    je solid_done
-    cmp word [si+8],4;          broken brick, ignore it
-    je solid_next
+; ---------- horizontal movement & flush wall collision ----------
+updateHorizontal:
+    ; check Left Arrow (4Bh) or A (1Eh) -> bl
+    xor bl, bl
+    cmp byte [keyState + 4Bh], 1
+    je uh_left_on
+    cmp byte [keyState + 1Eh], 1
+    jne uh_check_right
+uh_left_on:
+    mov bl, 1
+
+uh_check_right:
+    ; check Right Arrow (4Dh) or D (20h) -> bh
+    xor bh, bh
+    cmp byte [keyState + 4Dh], 1
+    je uh_right_on
+    cmp byte [keyState + 20h], 1
+    jne uh_input_done
+uh_right_on:
+    mov bh, 1
+
+uh_input_done:
+    cmp bl, bh                  ; both or neither pressed -> apply friction
+    jne uh_has_input
+    jmp uh_friction
+
+uh_has_input:
+    mov cx, [accelAir]
+    cmp word [onGround], 1
+    jne uh_accel_ready
+    mov cx, [accelGround]
+uh_accel_ready:
+    cmp bl, 1
+    je uh_go_left
+
+    ; --- accelerate right ---
+    mov word [facing], 0
+    cmp word [xVelocity], 0
+    jge uh_add_right
+    add cx, [turnBonus]         ; snappy braking when reversing
+uh_add_right:
+    add [xVelocity], cx
+    mov ax, [maxSpeedX]
+    cmp [xVelocity], ax
+    jle uh_clamp_r_ok
+    mov [xVelocity], ax
+uh_clamp_r_ok:
+    jmp uh_move_x
+
+uh_go_left:
+    ; --- accelerate left ---
+    mov word [facing], 1
+    cmp word [xVelocity], 0
+    jle uh_sub_left
+    add cx, [turnBonus]
+uh_sub_left:
+    sub [xVelocity], cx
+    mov ax, [maxSpeedX]
+    neg ax
+    cmp [xVelocity], ax
+    jge uh_clamp_l_ok
+    mov [xVelocity], ax
+uh_clamp_l_ok:
+    jmp uh_move_x
+
+uh_friction:
+    mov cx, [frictionAir]
+    cmp word [onGround], 1
+    jne uh_fric_ready
+    mov cx, [frictionGround]
+uh_fric_ready:
+    mov ax, [xVelocity]
+    cmp ax, 0
+    je uh_move_x
+    jg uh_fric_pos
+    add ax, cx
+    cmp ax, 0
+    jle uh_fric_store
+    xor ax, ax
+    jmp uh_fric_store
+uh_fric_pos:
+    sub ax, cx
+    cmp ax, 0
+    jge uh_fric_store
+    xor ax, ax
+uh_fric_store:
+    mov [xVelocity], ax
+
+uh_move_x:
+    mov ax, [xVelocity]
+    cmp ax, 0
+    jne uh_do_move
+    ret
+
+uh_do_move:
+    add [playerXSub], ax
+    mov ax, [playerXSub]
+    mov cl, 4
+    sar ax, cl
+    mov [playerX], ax
+
+    ; screen edge clamping
+    cmp word [playerX], 0
+    jge uh_check_right_edge
+    mov word [playerX], 0
+    mov word [playerXSub], 0
+    mov word [xVelocity], 0
+    ret
+
+uh_check_right_edge:
+    cmp word [playerX], 308
+    jle uh_check_solids
+    mov word [playerX], 308
+    mov word [playerXSub], 4928 ; 308 * 16
+    mov word [xVelocity], 0
+    ret
+
+uh_check_solids:
+    mov si, solidTable
+uh_solid_loop:
+    cmp word [si], 0FFFFh
+    je uh_done
+    cmp word [si+8], 4          ; broken brick, ignore it
+    je uh_solid_next
     call testOverlap
-    cmp ax,1
-    jne solid_next
-    cmp word [yVelocity],0
-    jl hitHead
-    mov bx,[si+2];              falling: stand on top of it
-    sub bx,16
-    mov [playerY],bx
-    mov word [yVelocity],0
-    mov word [onGround],1
-    jmp solid_next
-    hitHead:;                   going up: bump head on the bottom of it
-    mov bx,[si+2]
-    add bx,[si+6]
-    mov [playerY],bx
-    mov word [yVelocity],0
+    cmp ax, 1
+    jne uh_solid_next
+
+    cmp word [xVelocity], 0
+    jl uh_hit_left
+    mov bx, [si]                ; moving right: snap flush to left wall
+    sub bx, 12
+    jmp uh_snap_x
+uh_hit_left:
+    mov bx, [si]                ; moving left: snap flush to right wall
+    add bx, [si+4]
+uh_snap_x:
+    mov [playerX], bx
+    mov cl, 4
+    shl bx, cl
+    mov [playerXSub], bx
+    mov word [xVelocity], 0
+    ret
+
+uh_solid_next:
+    add si, 10
+    jmp uh_solid_loop
+uh_done:
+    ret
+
+; ---------- vertical movement, jump feel & collision ----------
+updateVertical:
+    ; 1. Read Jump: Up Arrow (48h), W (11h), or Space (39h)
+    xor al, al
+    cmp byte [keyState + 48h], 1
+    je uv_jump_down
+    cmp byte [keyState + 11h], 1
+    je uv_jump_down
+    cmp byte [keyState + 39h], 1
+    jne uv_jump_checked
+uv_jump_down:
+    mov al, 1
+uv_jump_checked:
+    ; edge detection: only a fresh press arms jump buffer
+    cmp al, 1
+    jne uv_save_prev
+    cmp byte [jumpPrev], 0
+    jne uv_save_prev
+    mov word [jumpBuffer], 6
+uv_save_prev:
+    mov [jumpPrev], al
+
+    ; 2. Coyote time update
+    cmp word [onGround], 1
+    jne uv_dec_coyote
+    mov word [coyoteTimer], 6
+    jmp uv_try_jump
+uv_dec_coyote:
+    cmp word [coyoteTimer], 0
+    je uv_try_jump
+    dec word [coyoteTimer]
+
+uv_try_jump:
+    ; 3. Execute jump if buffered and within coyote window
+    cmp word [jumpBuffer], 0
+    je uv_apply_grav
+    cmp word [coyoteTimer], 0
+    je uv_dec_buffer
+    mov ax, [jmpStrength]
+    mov [yVelocity], ax
+    mov word [onGround], 0
+    mov word [coyoteTimer], 0
+    mov word [jumpBuffer], 0
+    jmp uv_apply_grav
+
+uv_dec_buffer:
+    dec word [jumpBuffer]
+
+uv_apply_grav:
+    ; 4. Variable jump height & asymmetric gravity
+    cmp word [yVelocity], 0
+    jge uv_grav_fall
+    cmp byte [jumpPrev], 1
+    je uv_grav_up
+    mov bx, [gravityCut]        ; jump released early -> crisp short hop
+    jmp uv_add_grav
+uv_grav_up:
+    mov bx, [gravityUp]         ; jump held -> full arc
+    jmp uv_add_grav
+uv_grav_fall:
+    mov bx, [gravityFall]       ; heavier fall
+
+uv_add_grav:
+    add [yVelocity], bx
+    mov ax, [maxFallSpeed]
+    cmp [yVelocity], ax
+    jle uv_vel_ok
+    mov [yVelocity], ax
+uv_vel_ok:
+
+    ; 5. Apply vertical velocity (save movement direction in dx)
+    mov word [onGround], 0
+    mov dx, [yVelocity]
+    add [playerYSub], dx
+    mov ax, [playerYSub]
+    mov cl, 4
+    sar ax, cl
+    mov [playerY], ax
+
+    ; prevent negative Y from wrapping video memory in drawSprite
+    cmp word [playerY], 0
+    jge uv_check_solids
+    mov word [playerY], 0
+    mov word [playerYSub], 0
+    cmp word [yVelocity], 0
+    jge uv_check_solids
+    mov word [yVelocity], 0
+
+uv_check_solids:
+    mov si, solidTable
+uv_solid_loop:
+    cmp word [si], 0FFFFh
+    je uv_solid_done
+    cmp word [si+8], 4          ; broken brick, ignore it
+    je uv_solid_next
+    call testOverlap
+    cmp ax, 1
+    jne uv_solid_next
+
+    cmp dx, 0                   ; test original velocity direction
+    jl uv_hit_head
+    ; falling: land on top of solid
+    mov bx, [si+2]
+    sub bx, 16
+    mov [playerY], bx
+    mov cl, 4
+    shl bx, cl
+    mov [playerYSub], bx
+    mov word [yVelocity], 0
+    mov word [onGround], 1
+    jmp uv_solid_done
+
+uv_hit_head:
+    ; rising: bump head on bottom of solid
+    mov bx, [si+2]
+    add bx, [si+6]
+    mov [playerY], bx
+    mov cl, 4
+    shl bx, cl
+    mov [playerYSub], bx
+    mov word [yVelocity], 0
     call blockHit
-    solid_next:
-    add si,10
-    jmp solid_loop
-    solid_done:
+    jmp uv_solid_done
 
-    mov bx,[groundY];
-    sub bx,16;--------------------   adjust accordingly
+uv_solid_next:
+    add si, 10
+    jmp uv_solid_loop
+uv_solid_done:
 
-    cmp [playerY],bx;if playerY<=groundValue------------------------------
-    jl stillInAir
-    mov [playerY],bx
-    mov word [yVelocity],0
-    mov word [onGround],1
-    stillInAir:
-        ret
+    ; 6. Ground collision
+    mov bx, [groundY]
+    sub bx, 16
+    cmp [playerY], bx
+    jl uv_ground_probe
+    mov [playerY], bx
+    mov cl, 4
+    shl bx, cl
+    mov [playerYSub], bx
+    mov word [yVelocity], 0
+    mov word [onGround], 1
+    ret
+
+uv_ground_probe:
+    ; 7. 1-pixel probe below feet eliminates sub-pixel onGround flicker on blocks
+    cmp word [onGround], 1
+    je uv_done
+    cmp word [yVelocity], 0
+    jl uv_done
+    inc word [playerY]
+    call hitsSolid
+    dec word [playerY]
+    cmp ax, 1
+    jne uv_done
+    mov bx, [playerY]
+    mov cl, 4
+    shl bx, cl
+    mov [playerYSub], bx
+    mov word [yVelocity], 0
+    mov word [onGround], 1
+
+uv_done:
+    ret
 
 updateTimer:;        runs about 70 frames per second so 70 frames = 1 second
     inc word [frameCount]
-    cmp word [frameCount],70
+    cmp word [frameCount], 70
     jl timerDone
-    mov word [frameCount],0
-    cmp word [timeLeft],0
+    mov word [frameCount], 0
+    cmp word [timeLeft], 0
     je timerDone
     dec word [timeLeft]
-    timerDone:
+timerDone:
     ret
