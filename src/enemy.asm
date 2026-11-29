@@ -1,4 +1,4 @@
-;********************************************
+;*********************************************
 ; Enemy Module - Patrol AI, Stomp/Hurt Collision, and Rendering
 ;********************************************
 ; enemyTable row format (10 bytes each):
