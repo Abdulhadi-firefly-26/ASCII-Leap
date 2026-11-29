@@ -28,6 +28,7 @@ main:
     call drawBackground
     call drawSolidStates
     call drawCoins
+    call drawEnemies            
     call drawHUD
     call drawSprite
     call waitVsync
@@ -46,3 +47,5 @@ end:
 %include "input.asm"
 %include "physics.asm"
 %include "coll.asm"
+%include "enemy.asm"
+

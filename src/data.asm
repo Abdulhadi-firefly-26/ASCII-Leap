@@ -222,3 +222,37 @@ coinTable:                 ; worldX, worldY, active (1 = visible, 0 = collected)
     dw 770,148,1
     dw 884,124,1
     dw 0FFFFh             ; end of table
+
+
+; ---------- enemies ----------
+enemyTick      db 0
+
+goombaSprite:              ; 12x12 walking Goomba
+    db 0,0,0,0,4,4,4,4,0,0,0,0
+    db 0,0,0,4,4,4,4,4,4,0,0,0
+    db 0,0,4,4,4,4,4,4,4,4,0,0
+    db 0,4,4,9,4,4,4,4,9,4,4,0
+    db 4,4,4,6,9,4,4,9,6,4,4,4
+    db 4,4,4,6,9,4,4,9,6,4,4,4
+    db 4,4,4,4,4,4,4,4,4,4,4,4
+    db 0,4,4,4,3,3,3,3,4,4,4,0
+    db 0,0,0,3,3,3,3,3,3,0,0,0
+    db 0,0,0,3,3,3,3,3,3,0,0,0
+    db 0,0,9,9,9,0,0,9,9,9,0,0
+    db 0,9,9,9,9,0,0,9,9,9,9,0
+
+goombaFlatSprite:          ; 12x6 squished Goomba
+    db 0,0,4,4,4,4,4,4,4,4,0,0
+    db 0,4,4,9,4,4,4,4,9,4,4,0
+    db 4,4,4,6,9,4,4,9,6,4,4,4
+    db 4,4,4,4,4,4,4,4,4,4,4,4
+    db 0,0,3,3,3,3,3,3,3,3,0,0
+    db 0,9,9,9,0,0,0,0,9,9,9,0
+
+enemyTable:                ; worldX, worldY, vx, state(1=alive), timer
+    dw 180,172,-1,1,0      ; Screen 1 (patrols before pipe 1)
+    dw 330,172,-1,1,0      ; Screen 2 (between pipe 1 and pipe 2)
+    dw 460,172, 1,1,0      ; Screen 2 (patrols toward pipe 2)
+    dw 620,172,-1,1,0      ; Screen 3 (after pipe 2)
+    dw 780,172,-1,1,0      ; Screen 3 (before pipe 3)
+    dw 0FFFFh              ; end of table

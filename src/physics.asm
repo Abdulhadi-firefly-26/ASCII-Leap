@@ -10,6 +10,8 @@ updatePhysics:
     call updateVertical
     call checkCoins
     call updatePopCoin
+    call updateEnemies
+    call checkEnemyCollision  
     call updateCamera
     ret
 
@@ -402,3 +404,5 @@ updatePopCoin:
     dec word [popCoinY]         ; float coin upward 1px per frame
 upc_done:
     ret
+
+
