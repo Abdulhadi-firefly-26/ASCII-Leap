@@ -37,10 +37,10 @@ end:
     mov ax,4C00h
     int 21h
 
-%include "title.asm"
+
 %include "graph.asm"   ;graphics.asm
 %include "text.asm"
 %include "input.asm"
 %include "physics.asm"
 %include "coll.asm"  ;collision.asm
-%include "draw.asm"
+
