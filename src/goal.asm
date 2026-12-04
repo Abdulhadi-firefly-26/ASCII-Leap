@@ -131,7 +131,6 @@ gameWon:
         call drawEnemies
         call drawPortal
         call drawHUD                ; no drawSprite here, mario is inside the portal
-        call waitVsync
         call presentFrame
         dec word [winTimer]
         jnz win_vanish

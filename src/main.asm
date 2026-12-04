@@ -39,7 +39,6 @@ main:
         call drawPortal
         call drawHUD
         call drawSprite
-        call waitVsync
         call presentFrame
         jmp main
 
