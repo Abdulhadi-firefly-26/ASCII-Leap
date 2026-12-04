@@ -9,7 +9,7 @@
 initializeGraphics:
     mov ax, 13h
     int 10h
-    ret
+ret
 
 ;********************************************
 ; Sets up the VGA palette from the palette table
@@ -21,11 +21,11 @@ setPalette:
     inc dx
     mov si, palette
     mov cx, 39              ; 13 colors * 3
-pal_loop:
-    lodsb
-    out dx, al
-    loop pal_loop
-    ret
+    pal_loop:
+        lodsb
+        out dx, al
+        loop pal_loop
+ret
 
 ; ---------- every frame ----------
 ;********************************************
@@ -36,7 +36,7 @@ clearBuffer:
     xor ax, ax              ; color 0 = sky
     mov cx, 32000
     rep stosw
-    ret
+ret
 
 ;********************************************
 ; Waits for vertical retrace to avoid tearing

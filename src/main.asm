@@ -24,12 +24,18 @@ main:
     cmp byte [keyState + 01h], 1 ; Esc key exits cleanly
     je end
     call updatePhysics
+    call checkGoal
+    cmp ax, 1
+    jne keepPlaying
+    jmp gameWon                 ; reached the portal
+keepPlaying:
     call updateTimer
     call clearBuffer
     call drawBackground
     call drawSolidStates
     call drawCoins
     call drawEnemies            
+    call drawPortal
     call drawHUD
     call drawSprite
     call waitVsync
@@ -50,4 +56,5 @@ end:
 %include "physics.asm"
 %include "coll.asm"
 %include "enemy.asm"
+%include "goal.asm"
 
