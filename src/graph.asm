@@ -35,21 +35,6 @@ clearBuffer:
 ret
 
 ;********************************************
-; Waits for vertical retrace to avoid tearing
-;********************************************
-waitVsync:
-    mov dx, 3DAh
-    wait_end:
-        in al, dx
-        test al, 8
-        jnz wait_end
-    wait_start:
-        in al, dx
-        test al, 8
-        jz wait_start
-ret
-
-;********************************************
 ; Copies back buffer to video memory (screen)
 ;********************************************
 presentFrame:
