@@ -28,19 +28,20 @@ main:
     cmp ax, 1
     jne keepPlaying
     jmp gameWon                 ; reached the portal
-keepPlaying:
-    call updateTimer
-    call clearBuffer
-    call drawBackground
-    call drawSolidStates
-    call drawCoins
-    call drawEnemies            
-    call drawPortal
-    call drawHUD
-    call drawSprite
-    call waitVsync
-    call presentFrame
-    jmp main
+    
+    keepPlaying:
+        call updateTimer
+        call clearBuffer
+        call drawBackground
+        call drawSolidStates
+        call drawCoins
+        call drawEnemies            
+        call drawPortal
+        call drawHUD
+        call drawSprite
+        call waitVsync
+        call presentFrame
+        jmp main
 
 
 end:
