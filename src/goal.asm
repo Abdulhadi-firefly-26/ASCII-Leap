@@ -1,7 +1,3 @@
-;********************************************
-; Goal Module - End Portal, Level Complete Check, and Ending Screen
-;********************************************
-
 ; ---------- portal data ----------
 portalX:  dw 924     ; world X of the portal (near the end of the level)
 portalY:  dw 144     ; top of the portal (40px tall, sits on the ground)
@@ -20,8 +16,6 @@ strExit: db 'PRESS ENTER',0
 checkGoal:
     push bx
     xor ax, ax
-
-
         mov bx, [portalX]
         add bx, 14                  ; inner right edge of the portal
         cmp [playerX], bx

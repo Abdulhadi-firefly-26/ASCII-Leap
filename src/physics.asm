@@ -1,8 +1,4 @@
 ;********************************************
-; Physics Module - Player Movement, Collision, Camera, and Game Logic
-;********************************************
-
-;********************************************
 ; Main physics update - calls all sub-systems
 ;********************************************
 updatePhysics:
@@ -337,7 +333,7 @@ uv_ground_probe:
     mov word [onGround], 1
 
 uv_done:
-    ret
+ret
 
 ;********************************************
 ; Updates frame counter and decrements time limit

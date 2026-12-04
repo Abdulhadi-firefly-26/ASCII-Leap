@@ -1,8 +1,4 @@
 ;********************************************
-; Input Module - Keyboard Interrupt Handling
-;********************************************
-
-;********************************************
 ; Installs custom keyboard ISR (INT 09h) for real-time multi-key input
 ;********************************************
 installKeyboard:
@@ -24,7 +20,7 @@ installKeyboard:
     pop dx
     pop bx
     pop ax
-    ret
+ret
 
 ;********************************************
 ; Restores original BIOS keyboard handler before exiting
@@ -42,7 +38,7 @@ restoreKeyboard:
     pop ds
     pop dx
     pop ax
-    ret
+ret
 
 ;********************************************
 ; Custom keyboard ISR - reads scancodes and updates keyState array
@@ -69,14 +65,14 @@ keyboardISR:
     mov byte [keyState + bx], 1
     jmp kbd_eoi
 
-kbd_release:
-    mov byte [keyState + bx], 0
+    kbd_release:
+        mov byte [keyState + bx], 0
 
-kbd_eoi:
-    mov al, 20h                 ; End-of-Interrupt to 8259A PIC
-    out 20h, al
+    kbd_eoi:
+        mov al, 20h                 ; End-of-Interrupt to 8259A PIC
+        out 20h, al
 
-    pop ds
-    pop bx
-    pop ax
-    iret
+        pop ds
+        pop bx
+        pop ax
+iret

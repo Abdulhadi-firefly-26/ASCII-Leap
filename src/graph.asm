@@ -1,7 +1,3 @@
-;********************************************
-; Graphics Module - Screen Setup, Drawing Primitives, and Scene Rendering
-;********************************************
-
 ; ---------- screen setup ----------
 ;********************************************
 ; Initializes VGA mode 13h (320x200, 256 colors)
